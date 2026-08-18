@@ -26,6 +26,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -250,13 +252,13 @@ public class WoodenBroomEntity extends VehicleEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.put("Item", this.getItem().save(this.registryAccess()));
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.store("Item", ItemStack.CODEC, this.getItem());
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.getCompound("Item").flatMap(itemTag -> ItemStack.parse(this.registryAccess(), itemTag)).ifPresent(this::setItem);
+    protected void readAdditionalSaveData(ValueInput input) {
+        input.read("Item", ItemStack.CODEC).ifPresent(this::setItem);
     }
 
     @Override

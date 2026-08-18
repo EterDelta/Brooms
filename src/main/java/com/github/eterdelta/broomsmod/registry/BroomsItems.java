@@ -13,7 +13,7 @@ public class BroomsItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(BroomsMod.MODID);
 
     public static final DeferredItem<WoodenBroomItem> WOODEN_BROOM = ITEMS.registerItem(
-            "wooden_broom", WoodenBroomItem::new, new Item.Properties().stacksTo(1).enchantable(10));
+            "wooden_broom", WoodenBroomItem::new, () -> new Item.Properties().stacksTo(1).enchantable(10));
 
     public static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {

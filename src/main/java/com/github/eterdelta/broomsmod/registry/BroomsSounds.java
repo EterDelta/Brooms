@@ -1,7 +1,7 @@
 package com.github.eterdelta.broomsmod.registry;
 
 import com.github.eterdelta.broomsmod.BroomsMod;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -15,7 +15,7 @@ public class BroomsSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BROOM_FALL = register("entity.wooden_broom.fall");
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
-        ResourceLocation id = BroomsMod.id(name);
+        Identifier id = BroomsMod.id(name);
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(id));
     }
 }

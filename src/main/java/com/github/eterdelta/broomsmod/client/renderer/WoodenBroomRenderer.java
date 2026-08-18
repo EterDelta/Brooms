@@ -5,10 +5,10 @@ import com.github.eterdelta.broomsmod.client.renderer.model.WoodenBroomModel;
 import com.github.eterdelta.broomsmod.entity.WoodenBroomEntity;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class WoodenBroomRenderer extends BroomRenderer<WoodenBroomEntity> {
-    private static final ResourceLocation BROOM_TEXTURE = BroomsMod.id("textures/entity/wooden_broom.png");
+    private static final Identifier BROOM_TEXTURE = BroomsMod.id("textures/entity/wooden_broom.png");
     private final WoodenBroomModel broomModel;
 
     public WoodenBroomRenderer(EntityRendererProvider.Context context) {
@@ -22,7 +22,7 @@ public class WoodenBroomRenderer extends BroomRenderer<WoodenBroomEntity> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(BroomRenderState state) {
+    public Identifier getTextureLocation(BroomRenderState state) {
         return BROOM_TEXTURE;
     }
 }

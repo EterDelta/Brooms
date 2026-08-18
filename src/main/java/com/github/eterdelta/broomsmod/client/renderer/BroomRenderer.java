@@ -4,14 +4,14 @@ import com.github.eterdelta.broomsmod.entity.WoodenBroomEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 public abstract class BroomRenderer<T extends WoodenBroomEntity> extends EntityRenderer<T, BroomRenderer.BroomRenderState> {
@@ -65,7 +65,7 @@ public abstract class BroomRenderer<T extends WoodenBroomEntity> extends EntityR
                     broomModel,
                     state,
                     poseStack,
-                    RenderType.entityGlint(),
+                    RenderTypes.entityGlint(),
                     state.lightCoords,
                     OverlayTexture.NO_OVERLAY,
                     0,
@@ -79,7 +79,7 @@ public abstract class BroomRenderer<T extends WoodenBroomEntity> extends EntityR
 
     public abstract EntityModel<BroomRenderState> getBroomModel();
 
-    public abstract ResourceLocation getTextureLocation(BroomRenderState state);
+    public abstract Identifier getTextureLocation(BroomRenderState state);
 
     public static class BroomRenderState extends EntityRenderState {
         public float yRot;

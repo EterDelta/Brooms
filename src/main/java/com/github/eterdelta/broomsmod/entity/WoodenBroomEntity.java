@@ -26,6 +26,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -40,12 +42,7 @@ public class WoodenBroomEntity extends VehicleEntity {
     protected boolean inputUp;
     protected boolean inputDown;
     protected boolean inputJump;
-    private int lerpSteps;
-    private double lerpX;
-    private double lerpY;
-    private double lerpZ;
-    private double lerpYRot;
-    private double lerpXRot;
+    private final InterpolationHandler interpolation = new InterpolationHandler(this, 3);
 
     public WoodenBroomEntity(EntityType<? extends WoodenBroomEntity> entityType, Level level) {
         super(entityType, level);
@@ -121,6 +118,11 @@ public class WoodenBroomEntity extends VehicleEntity {
     }
 
     @Override
+    public InterpolationHandler getInterpolation() {
+        return this.interpolation;
+    }
+
+    @Override
     public Direction getMotionDirection() {
         return this.getDirection().getClockWise();
     }
@@ -128,7 +130,7 @@ public class WoodenBroomEntity extends VehicleEntity {
     @Override
     public void tick() {
         super.tick();
-        this.tickLerp();
+        this.interpolation.interpolate();
 
         this.setDeltaMovement(this.getDeltaMovement().multiply(0.8D, 0.9D, 0.8D));
 
@@ -164,7 +166,7 @@ public class WoodenBroomEntity extends VehicleEntity {
             this.setYRot(this.getControllingPassenger().getYRot());
         }
 
-        if (this.isLocalClientAuthoritative()) {
+        if (this.isLocalInstanceAuthoritative()) {
             if (this.level().isClientSide) {
                 this.handleInputs();
             }
@@ -205,27 +207,6 @@ public class WoodenBroomEntity extends VehicleEntity {
         }
     }
 
-    private void tickLerp() {
-        if (this.isLocalClientAuthoritative()) {
-            this.lerpSteps = 0;
-            this.syncPacketPositionCodec(this.getX(), this.getY(), this.getZ());
-        }
-
-        if (this.lerpSteps > 0) {
-            double stepX = this.getX() + (this.lerpX - this.getX()) / (double) this.lerpSteps;
-            double stepY = this.getY() + (this.lerpY - this.getY()) / (double) this.lerpSteps;
-            double stepZ = this.getZ() + (this.lerpZ - this.getZ()) / (double) this.lerpSteps;
-            float stepYRot = (float) (this.getYRot() + Mth.wrapDegrees(this.lerpYRot - this.getYRot()) / this.lerpSteps);
-            float stepXRot = this.getXRot() + (float) (this.lerpXRot - (double) this.getXRot()) / (float) this.lerpSteps;
-
-            this.setYRot(stepYRot);
-            this.setXRot(stepXRot);
-            --this.lerpSteps;
-            this.setPos(stepX, stepY, stepZ);
-            this.setRot(this.getYRot(), this.getXRot());
-        }
-    }
-
     private void handleInputs() {
         if (this.isVehicle()) {
             LivingEntity controller = this.getControllingPassenger();
@@ -250,13 +231,13 @@ public class WoodenBroomEntity extends VehicleEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.put("Item", this.getItem().save(this.registryAccess()));
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.store("Item", ItemStack.CODEC, this.getItem());
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.getCompound("Item").flatMap(itemTag -> ItemStack.parse(this.registryAccess(), itemTag)).ifPresent(this::setItem);
+    protected void readAdditionalSaveData(ValueInput input) {
+        input.read("Item", ItemStack.CODEC).ifPresent(this::setItem);
     }
 
     @Override
@@ -288,15 +269,6 @@ public class WoodenBroomEntity extends VehicleEntity {
         this.inputUp = up;
         this.inputDown = down;
         this.inputJump = jumping;
-    }
-
-    @Override
-    protected void addPassenger(Entity passenger) {
-        super.addPassenger(passenger);
-        if (this.isLocalClientAuthoritative() && this.lerpSteps > 0) {
-            this.lerpSteps = 0;
-            this.absSnapTo(this.lerpX, this.lerpY, this.lerpZ, (float) this.lerpYRot, (float) this.lerpXRot);
-        }
     }
 
     @Override

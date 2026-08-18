@@ -240,16 +240,18 @@ public class WoodenBroomEntity extends VehicleEntity {
     }
 
     @Override
-    public InteractionResult interact(Player p_38330_, InteractionHand p_38331_) {
-        if (p_38330_.isSecondaryUseActive()) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+        if (player.isSecondaryUseActive()) {
             return InteractionResult.PASS;
-        } else {
-            if (!this.level().isClientSide()) {
-                return p_38330_.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
-            } else {
-                return InteractionResult.SUCCESS;
-            }
         }
+
+        if (this.level().isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+
+        return player.startRiding(this)
+                ? InteractionResult.CONSUME
+                : InteractionResult.PASS;
     }
 
     @Override

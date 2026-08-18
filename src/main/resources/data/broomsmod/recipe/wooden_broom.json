@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  S",
+    "HB ",
+    "HH "
+  ],
+  "key": {
+    "S": "minecraft:stick",
+    "H": "minecraft:hay_block",
+    "B": "minecraft:blaze_rod"
+  },
+  "result": {
+    "count": 1,
+    "id": "broomsmod:wooden_broom"
+  }
+}

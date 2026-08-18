@@ -8,21 +8,21 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 
 public class WoodenBroomRenderer extends BroomRenderer<WoodenBroomEntity> {
-    private static final ResourceLocation BROOM_TEXTURE = new ResourceLocation(BroomsMod.MODID, "textures/entity/wooden_broom.png");
-    private final WoodenBroomModel<WoodenBroomEntity> broomModel;
+    private static final ResourceLocation BROOM_TEXTURE = BroomsMod.id("textures/entity/wooden_broom.png");
+    private final WoodenBroomModel broomModel;
 
     public WoodenBroomRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.broomModel = new WoodenBroomModel<>(context.bakeLayer(WoodenBroomModel.LAYER_LOCATION));
+        this.broomModel = new WoodenBroomModel(context.bakeLayer(WoodenBroomModel.LAYER_LOCATION));
     }
 
     @Override
-    public EntityModel<WoodenBroomEntity> getBroomModel() {
+    public EntityModel<BroomRenderState> getBroomModel() {
         return this.broomModel;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(WoodenBroomEntity woodenBroomEntity) {
+    public ResourceLocation getTextureLocation(BroomRenderState state) {
         return BROOM_TEXTURE;
     }
 }

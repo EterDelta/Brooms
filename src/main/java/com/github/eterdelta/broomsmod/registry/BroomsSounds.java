@@ -3,14 +3,19 @@ package com.github.eterdelta.broomsmod.registry;
 import com.github.eterdelta.broomsmod.BroomsMod;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class BroomsSounds {
 
-    public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, BroomsMod.MODID);
+    public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(Registries.SOUND_EVENT, BroomsMod.MODID);
 
-    public static final RegistryObject<SoundEvent> BROOM_DESTROY = SOUND_EVENTS.register("entity.wooden_broom.destroy", () -> new SoundEvent(new ResourceLocation(BroomsMod.MODID, "entity.wooden_broom.destroy")));
-    public static final RegistryObject<SoundEvent> BROOM_FALL = SOUND_EVENTS.register("entity.wooden_broom.fall", () -> new SoundEvent(new ResourceLocation(BroomsMod.MODID, "entity.wooden_broom.fall")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> BROOM_DESTROY = register("entity.wooden_broom.destroy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BROOM_FALL = register("entity.wooden_broom.fall");
+
+    private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
+        ResourceLocation id = BroomsMod.id(name);
+        return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(id));
+    }
 }

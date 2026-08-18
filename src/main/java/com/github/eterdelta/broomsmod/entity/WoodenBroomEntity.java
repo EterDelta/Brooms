@@ -7,10 +7,10 @@ import com.github.eterdelta.broomsmod.registry.BroomsSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -18,23 +18,20 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
 
 import java.util.List;
 
-public class WoodenBroomEntity extends Entity {
+public class WoodenBroomEntity extends VehicleEntity {
     private static final EntityDataAccessor<ItemStack> ITEM = SynchedEntityData.defineId(WoodenBroomEntity.class, EntityDataSerializers.ITEM_STACK);
-    private static final EntityDataAccessor<Integer> HURT_TIME = SynchedEntityData.defineId(WoodenBroomEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> HURT_DIR = SynchedEntityData.defineId(WoodenBroomEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(WoodenBroomEntity.class, EntityDataSerializers.FLOAT);
     public int hoverTime;
     public boolean canHover;
     public boolean seaBreezing;
@@ -67,11 +64,9 @@ public class WoodenBroomEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        this.entityData.define(ITEM, ItemStack.EMPTY);
-        this.entityData.define(HURT_TIME, 0);
-        this.entityData.define(HURT_DIR, 1);
-        this.entityData.define(DAMAGE, 0.0F);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ITEM, ItemStack.EMPTY);
     }
 
     @Override
@@ -80,15 +75,10 @@ public class WoodenBroomEntity extends Entity {
     }
 
     @Override
-    public double getPassengersRidingOffset() {
-        return 0.1D;
-    }
-
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (this.isInvulnerableTo(source)) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (this.isInvulnerableToBase(source)) {
             return false;
-        } else if (!this.level.isClientSide && !this.isRemoved()) {
+        } else if (!this.isRemoved()) {
             this.setHurtDir(-this.getHurtDir());
             this.setHurtTime(10);
             this.setDamage(this.getDamage() + amount * 10.0F);
@@ -96,7 +86,7 @@ public class WoodenBroomEntity extends Entity {
             this.gameEvent(GameEvent.ENTITY_DAMAGE, source.getEntity());
             boolean flag = source.getEntity() instanceof Player && ((Player) source.getEntity()).getAbilities().instabuild;
             if (flag || this.getDamage() > 40.0F) {
-                if (!flag && this.level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+                if (!flag && level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
                     this.spawnBroomItem();
                 }
                 this.discard();
@@ -119,7 +109,7 @@ public class WoodenBroomEntity extends Entity {
     }
 
     @Override
-    public void animateHurt() {
+    public void animateHurt(float amount) {
         this.setHurtDir(-this.getHurtDir());
         this.setHurtTime(10);
         this.setDamage(this.getDamage() * 11.0F);
@@ -131,7 +121,7 @@ public class WoodenBroomEntity extends Entity {
     }
 
     @Override
-    public void lerpTo(double p_38299_, double p_38300_, double p_38301_, float p_38302_, float p_38303_, int p_38304_, boolean p_38305_) {
+    public void lerpTo(double p_38299_, double p_38300_, double p_38301_, float p_38302_, float p_38303_, int p_38304_) {
         this.lerpX = p_38299_;
         this.lerpY = p_38300_;
         this.lerpZ = p_38301_;
@@ -152,7 +142,7 @@ public class WoodenBroomEntity extends Entity {
 
         this.setDeltaMovement(this.getDeltaMovement().multiply(0.8D, 0.9D, 0.8D));
 
-        if (!this.isOnGround() && !this.seaBreezing) {
+        if (!this.onGround() && !this.seaBreezing) {
             if (this.hoverTime > 0) {
                 this.canHover = true;
                 this.hoverTime--;
@@ -185,7 +175,7 @@ public class WoodenBroomEntity extends Entity {
         }
 
         if (this.isControlledByLocalInstance()) {
-            if (this.level.isClientSide) {
+            if (this.level().isClientSide) {
                 this.handleInputs();
             }
             this.move(MoverType.SELF, this.getDeltaMovement());
@@ -193,7 +183,8 @@ public class WoodenBroomEntity extends Entity {
             this.setDeltaMovement(Vec3.ZERO);
         }
 
-        if (this.level.getBlockState(this.blockPosition().below()).is(Blocks.WATER) && EnchantmentHelper.getItemEnchantmentLevel(BroomsEnchantments.SEA_BREEZE.get(), this.getItem()) > 0) {
+        if (this.level().getBlockState(this.blockPosition().below()).is(Blocks.WATER)
+                && BroomsEnchantments.getLevel(this.level(), this.getItem(), BroomsEnchantments.SEA_BREEZE) > 0) {
             this.seaBreezing = true;
             if (this.getDeltaMovement().y() < 0) {
                 this.setDeltaMovement(this.getDeltaMovement().multiply(0.9D, 0.3D, 0.9D));
@@ -202,10 +193,9 @@ public class WoodenBroomEntity extends Entity {
             this.seaBreezing = false;
         }
 
-        this.checkInsideBlocks();
-        List<Entity> list = this.level.getEntities(this, this.getBoundingBox().inflate(0.2F, -0.01F, 0.2F), EntitySelector.pushableBy(this));
+        List<Entity> list = this.level().getEntities(this, this.getBoundingBox().inflate(0.2F, -0.01F, 0.2F), EntitySelector.pushableBy(this));
         if (!list.isEmpty()) {
-            boolean flag = !this.level.isClientSide && !(this.getControllingPassenger() instanceof Player);
+            boolean flag = !this.level().isClientSide && !(this.getControllingPassenger() instanceof Player);
 
             for (Entity entity : list) {
                 if (!entity.hasPassenger(this)) {
@@ -249,7 +239,7 @@ public class WoodenBroomEntity extends Entity {
     private void handleInputs() {
         if (this.isVehicle()) {
             LivingEntity controller = (LivingEntity) this.getControllingPassenger();
-            Vec3 inputVector = this.getInputVector(new Vec3(controller.xxa * 0.8F, 0.0D, controller.zza), this.getSpeed(), this.getYRot());
+            Vec3 inputVector = broomInputVector(new Vec3(controller.xxa * 0.8F, 0.0D, controller.zza), this.getSpeed(), this.getYRot());
 
             if (this.inputLeft || this.inputRight || this.inputUp || this.inputDown) {
                 this.setDeltaMovement(this.getDeltaMovement().add(inputVector));
@@ -262,8 +252,8 @@ public class WoodenBroomEntity extends Entity {
     }
 
     @Override
-    public void positionRider(Entity rider) {
-        super.positionRider(rider);
+    protected void positionRider(Entity rider, Entity.MoveFunction moveFunction) {
+        super.positionRider(rider, moveFunction);
         if (rider instanceof Player player) {
             player.setYBodyRot(player.getYHeadRot());
         }
@@ -271,13 +261,13 @@ public class WoodenBroomEntity extends Entity {
 
     @Override
     protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.put("Item", this.getItem().save(new CompoundTag()));
+        compoundTag.put("Item", this.getItem().save(this.registryAccess()));
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag compoundTag) {
         CompoundTag itemTag = compoundTag.getCompound("Item");
-        this.setItem(ItemStack.of(itemTag));
+        ItemStack.parse(this.registryAccess(), itemTag).ifPresent(this::setItem);
     }
 
     @Override
@@ -285,7 +275,7 @@ public class WoodenBroomEntity extends Entity {
         if (p_38330_.isSecondaryUseActive()) {
             return InteractionResult.PASS;
         } else {
-            if (!this.level.isClientSide()) {
+            if (!this.level().isClientSide) {
                 return p_38330_.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
             } else {
                 return InteractionResult.SUCCESS;
@@ -299,8 +289,8 @@ public class WoodenBroomEntity extends Entity {
     }
 
     @Override
-    public Entity getControllingPassenger() {
-        return this.getFirstPassenger();
+    public LivingEntity getControllingPassenger() {
+        return this.getFirstPassenger() instanceof LivingEntity living ? living : null;
     }
 
     public void setInputs(boolean left, boolean right, boolean up, boolean down, boolean jumping) {
@@ -309,11 +299,6 @@ public class WoodenBroomEntity extends Entity {
         this.inputUp = up;
         this.inputDown = down;
         this.inputJump = jumping;
-    }
-
-    @Override
-    public Packet<?> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
     }
 
     @Override
@@ -330,7 +315,7 @@ public class WoodenBroomEntity extends Entity {
         return new ItemStack(BroomsItems.WOODEN_BROOM.get());
     }
 
-    public Vec3 getInputVector(Vec3 movement, float speed, float angle) {
+    public static Vec3 broomInputVector(Vec3 movement, float speed, float angle) {
         double length = movement.lengthSqr();
         if (length < 1.0E-7D) {
             return Vec3.ZERO;
@@ -344,34 +329,46 @@ public class WoodenBroomEntity extends Entity {
 
     public void spawnBroomItem() {
         if (!this.getItem().isEmpty()) {
-            this.spawnAtLocation(this.getItem());
+            if (this.level() instanceof ServerLevel level) {
+                this.spawnAtLocation(level, this.getItem());
+            }
         } else {
-            this.spawnAtLocation(new ItemStack(BroomsItems.WOODEN_BROOM.get()));
+            if (this.level() instanceof ServerLevel level) {
+                this.spawnAtLocation(level, new ItemStack(BroomsItems.WOODEN_BROOM.get()));
+            }
         }
     }
 
+    @Override
+    protected void destroy(ServerLevel level, DamageSource source) {
+        if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+            this.spawnBroomItem();
+        }
+        this.discard();
+    }
+
     public float getDamage() {
-        return this.entityData.get(DAMAGE);
+        return super.getDamage();
     }
 
     public void setDamage(float p_38312_) {
-        this.entityData.set(DAMAGE, p_38312_);
+        super.setDamage(p_38312_);
     }
 
     public int getHurtTime() {
-        return this.entityData.get(HURT_TIME);
+        return super.getHurtTime();
     }
 
     public void setHurtTime(int p_38355_) {
-        this.entityData.set(HURT_TIME, p_38355_);
+        super.setHurtTime(p_38355_);
     }
 
     public int getHurtDir() {
-        return this.entityData.get(HURT_DIR);
+        return super.getHurtDir();
     }
 
     public void setHurtDir(int p_38363_) {
-        this.entityData.set(HURT_DIR, p_38363_);
+        super.setHurtDir(p_38363_);
     }
 
     public ItemStack getItem() {
@@ -387,14 +384,19 @@ public class WoodenBroomEntity extends Entity {
     }
 
     public float getSpeed() {
-        if (this.isOnGround()) {
-            return 0.08F + (0.08F * (this.getItem().getEnchantmentLevel(BroomsEnchantments.LAND_SKILLS.get())) * 20 / 100.0F);
+        if (this.onGround()) {
+            return 0.08F + (0.08F * BroomsEnchantments.getLevel(this.level(), this.getItem(), BroomsEnchantments.LAND_SKILLS) * 20 / 100.0F);
         } else {
-            return 0.08F + (0.08F * (this.getItem().getEnchantmentLevel(BroomsEnchantments.AIR_SKILLS.get())) * 20 / 100.0F);
+            return 0.08F + (0.08F * BroomsEnchantments.getLevel(this.level(), this.getItem(), BroomsEnchantments.AIR_SKILLS) * 20 / 100.0F);
         }
     }
 
     public int getMaxHoverTime() {
-        return (int) (100 + (100 * (this.getItem().getEnchantmentLevel(BroomsEnchantments.HOVERING.get())) * 25 / 100.0F));
+        return (int) (100 + (100 * BroomsEnchantments.getLevel(this.level(), this.getItem(), BroomsEnchantments.HOVERING) * 25 / 100.0F));
+    }
+
+    @Override
+    protected Item getDropItem() {
+        return BroomsItems.WOODEN_BROOM.get();
     }
 }

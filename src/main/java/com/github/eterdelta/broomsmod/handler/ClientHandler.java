@@ -4,12 +4,12 @@ import com.github.eterdelta.broomsmod.BroomsMod;
 import com.github.eterdelta.broomsmod.client.renderer.WoodenBroomRenderer;
 import com.github.eterdelta.broomsmod.client.renderer.model.WoodenBroomModel;
 import com.github.eterdelta.broomsmod.registry.BroomsEntities;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-@Mod.EventBusSubscriber(modid = BroomsMod.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = BroomsMod.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public class ClientHandler {
 
     @SubscribeEvent

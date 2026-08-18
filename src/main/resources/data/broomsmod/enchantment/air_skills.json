@@ -1,0 +1,22 @@
+{
+  "anvil_cost": 1,
+  "description": {
+    "translate": "enchantment.broomsmod.air_skills"
+  },
+  "effects": {},
+  "exclusive_set": "broomsmod:land_skills",
+  "max_cost": {
+    "base": 60,
+    "per_level_above_first": 0
+  },
+  "max_level": 3,
+  "min_cost": {
+    "base": 15,
+    "per_level_above_first": 15
+  },
+  "slots": [
+    "any"
+  ],
+  "supported_items": "broomsmod:wooden_broom",
+  "weight": 10
+}

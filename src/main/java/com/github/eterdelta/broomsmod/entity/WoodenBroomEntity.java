@@ -121,16 +121,6 @@ public class WoodenBroomEntity extends VehicleEntity {
     }
 
     @Override
-    public void lerpTo(double p_38299_, double p_38300_, double p_38301_, float p_38302_, float p_38303_, int p_38304_) {
-        this.lerpX = p_38299_;
-        this.lerpY = p_38300_;
-        this.lerpZ = p_38301_;
-        this.lerpYRot = p_38302_;
-        this.lerpXRot = p_38303_;
-        this.lerpSteps = p_38304_;
-    }
-
-    @Override
     public Direction getMotionDirection() {
         return this.getDirection().getClockWise();
     }
@@ -174,7 +164,7 @@ public class WoodenBroomEntity extends VehicleEntity {
             this.setYRot(this.getControllingPassenger().getYRot());
         }
 
-        if (this.isControlledByLocalInstance()) {
+        if (this.isLocalClientAuthoritative()) {
             if (this.level().isClientSide) {
                 this.handleInputs();
             }
@@ -208,7 +198,7 @@ public class WoodenBroomEntity extends VehicleEntity {
             }
         }
 
-        if (this.isInWaterOrBubble()) {
+        if (this.isInWater()) {
             this.playSound(BroomsSounds.BROOM_DESTROY.get(), 0.8F, 1.0F);
             this.spawnBroomItem();
             this.discard();
@@ -216,7 +206,7 @@ public class WoodenBroomEntity extends VehicleEntity {
     }
 
     private void tickLerp() {
-        if (this.isControlledByLocalInstance()) {
+        if (this.isLocalClientAuthoritative()) {
             this.lerpSteps = 0;
             this.syncPacketPositionCodec(this.getX(), this.getY(), this.getZ());
         }
@@ -238,7 +228,7 @@ public class WoodenBroomEntity extends VehicleEntity {
 
     private void handleInputs() {
         if (this.isVehicle()) {
-            LivingEntity controller = (LivingEntity) this.getControllingPassenger();
+            LivingEntity controller = this.getControllingPassenger();
             Vec3 inputVector = broomInputVector(new Vec3(controller.xxa * 0.8F, 0.0D, controller.zza), this.getSpeed(), this.getYRot());
 
             if (this.inputLeft || this.inputRight || this.inputUp || this.inputDown) {
@@ -266,8 +256,7 @@ public class WoodenBroomEntity extends VehicleEntity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        CompoundTag itemTag = compoundTag.getCompound("Item");
-        ItemStack.parse(this.registryAccess(), itemTag).ifPresent(this::setItem);
+        compoundTag.getCompound("Item").flatMap(itemTag -> ItemStack.parse(this.registryAccess(), itemTag)).ifPresent(this::setItem);
     }
 
     @Override
@@ -304,9 +293,9 @@ public class WoodenBroomEntity extends VehicleEntity {
     @Override
     protected void addPassenger(Entity passenger) {
         super.addPassenger(passenger);
-        if (this.isControlledByLocalInstance() && this.lerpSteps > 0) {
+        if (this.isLocalClientAuthoritative() && this.lerpSteps > 0) {
             this.lerpSteps = 0;
-            this.absMoveTo(this.lerpX, this.lerpY, this.lerpZ, (float) this.lerpYRot, (float) this.lerpXRot);
+            this.absSnapTo(this.lerpX, this.lerpY, this.lerpZ, (float) this.lerpYRot, (float) this.lerpXRot);
         }
     }
 

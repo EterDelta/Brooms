@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "broomsmod:air_skills",
+    "broomsmod:hovering",
+    "broomsmod:land_skills",
+    "broomsmod:seabreeze"
+  ]
+}

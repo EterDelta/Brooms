@@ -1,0 +1,19 @@
+{
+  "entity.broomsmod.wooden_broom": "木扫帚",
+  "item.broomsmod.wooden_broom": "木扫帚",
+
+  "enchantment.broomsmod.air_skills": "空中技巧",
+  "enchantment.broomsmod.air_skills.desc": "每级提升扫帚在空中的速度20%，最高3级。",
+
+  "enchantment.broomsmod.land_skills": "陆地技巧",
+  "enchantment.broomsmod.land_skills.desc": "每级提升扫帚在地面上的速度20%，最高3级。",
+
+  "enchantment.broomsmod.hovering": "悬浮",
+  "enchantment.broomsmod.hovering.desc": "每级提升扫帚的最大飞行时间25%，最高4级。",
+
+  "enchantment.broomsmod.seabreeze": "海风",
+  "enchantment.broomsmod.seabreeze.desc": "靠近水面时，扫帚会减速并充能，让你再次飞行。",
+
+  "advancements.husbandry.ride_broom.title": "告别船只",
+  "advancements.husbandry.ride_broom.description": "骑乘木扫帚，神奇的魔法交通工具。"
+}

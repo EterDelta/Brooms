@@ -2,15 +2,22 @@ package com.github.eterdelta.broomsmod.registry;
 
 import com.github.eterdelta.broomsmod.BroomsMod;
 import com.github.eterdelta.broomsmod.item.WoodenBroomItem;
-import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class BroomsItems {
 
-    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, BroomsMod.MODID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(BroomsMod.MODID);
 
-    public static final RegistryObject<WoodenBroomItem> WOODEN_BROOM = ITEMS.register("wooden_broom", () -> new WoodenBroomItem(new Item.Properties().stacksTo(1).tab(CreativeModeTab.TAB_TRANSPORTATION)));
+    public static final DeferredItem<WoodenBroomItem> WOODEN_BROOM = ITEMS.registerItem(
+            "wooden_broom", WoodenBroomItem::new, new Item.Properties().stacksTo(1).enchantable(10));
+
+    public static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(WOODEN_BROOM);
+        }
+    }
 }

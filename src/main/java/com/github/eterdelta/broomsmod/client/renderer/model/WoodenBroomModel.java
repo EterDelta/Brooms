@@ -1,21 +1,24 @@
 package com.github.eterdelta.broomsmod.client.renderer.model;
 
-import com.github.eterdelta.broomsmod.entity.WoodenBroomEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.github.eterdelta.broomsmod.BroomsMod;
+import com.github.eterdelta.broomsmod.client.renderer.BroomRenderer.BroomRenderState;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
-public class WoodenBroomModel<T extends WoodenBroomEntity> extends EntityModel<T> {
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation("modid", "wooden_broom"), "main");
+public class WoodenBroomModel extends EntityModel<BroomRenderState> {
+    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(BroomsMod.id("wooden_broom"), "main");
     private final ModelPart root;
 
     public WoodenBroomModel(ModelPart root) {
+        super(root);
         this.root = root.getChild("root");
     }
 
@@ -33,19 +36,11 @@ public class WoodenBroomModel<T extends WoodenBroomEntity> extends EntityModel<T
     }
 
     @Override
-    public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-        float f = ageInTicks * 0.1F;
-        if (entity.getPassengers().isEmpty()) {
-            this.root.y = Mth.sin(f) * 1.8F;
-        } else {
-            this.root.y = 3.0F;
-        }
+    public void setupAnim(BroomRenderState state) {
+        super.setupAnim(state);
+        float f = state.ageInTicks * 0.1F;
+        this.root.y = state.hasPassengers ? 3.0F : Mth.sin(f) * 1.8F;
         this.root.xRot = Mth.cos(f * 2) * 0.1F;
         this.root.zRot = Mth.sin(f * 2) * 0.1F;
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-        root.render(poseStack, buffer, packedLight, packedOverlay);
     }
 }

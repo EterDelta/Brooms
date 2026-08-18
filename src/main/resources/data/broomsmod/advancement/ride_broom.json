@@ -2,7 +2,8 @@
   "parent": "minecraft:husbandry/root",
   "display": {
     "icon": {
-      "item": "broomsmod:wooden_broom"
+      "count": 1,
+      "id": "broomsmod:wooden_broom"
     },
     "title": {
       "translate": "advancements.husbandry.ride_broom.title"

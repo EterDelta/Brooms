@@ -42,12 +42,7 @@ public class WoodenBroomEntity extends VehicleEntity {
     protected boolean inputUp;
     protected boolean inputDown;
     protected boolean inputJump;
-    private int lerpSteps;
-    private double lerpX;
-    private double lerpY;
-    private double lerpZ;
-    private double lerpYRot;
-    private double lerpXRot;
+    private final InterpolationHandler interpolation = new InterpolationHandler(this, 3);
 
     public WoodenBroomEntity(EntityType<? extends WoodenBroomEntity> entityType, Level level) {
         super(entityType, level);
@@ -123,6 +118,11 @@ public class WoodenBroomEntity extends VehicleEntity {
     }
 
     @Override
+    public InterpolationHandler getInterpolation() {
+        return this.interpolation;
+    }
+
+    @Override
     public Direction getMotionDirection() {
         return this.getDirection().getClockWise();
     }
@@ -130,7 +130,7 @@ public class WoodenBroomEntity extends VehicleEntity {
     @Override
     public void tick() {
         super.tick();
-        this.tickLerp();
+        this.interpolation.interpolate();
 
         this.setDeltaMovement(this.getDeltaMovement().multiply(0.8D, 0.9D, 0.8D));
 
@@ -166,8 +166,8 @@ public class WoodenBroomEntity extends VehicleEntity {
             this.setYRot(this.getControllingPassenger().getYRot());
         }
 
-        if (this.isLocalClientAuthoritative()) {
-            if (this.level().isClientSide) {
+        if (this.isLocalInstanceAuthoritative()) {
+            if (this.level().isClientSide()) {
                 this.handleInputs();
             }
             this.move(MoverType.SELF, this.getDeltaMovement());
@@ -187,7 +187,7 @@ public class WoodenBroomEntity extends VehicleEntity {
 
         List<Entity> list = this.level().getEntities(this, this.getBoundingBox().inflate(0.2F, -0.01F, 0.2F), EntitySelector.pushableBy(this));
         if (!list.isEmpty()) {
-            boolean flag = !this.level().isClientSide && !(this.getControllingPassenger() instanceof Player);
+            boolean flag = !this.level().isClientSide() && !(this.getControllingPassenger() instanceof Player);
 
             for (Entity entity : list) {
                 if (!entity.hasPassenger(this)) {
@@ -204,27 +204,6 @@ public class WoodenBroomEntity extends VehicleEntity {
             this.playSound(BroomsSounds.BROOM_DESTROY.get(), 0.8F, 1.0F);
             this.spawnBroomItem();
             this.discard();
-        }
-    }
-
-    private void tickLerp() {
-        if (this.isLocalClientAuthoritative()) {
-            this.lerpSteps = 0;
-            this.syncPacketPositionCodec(this.getX(), this.getY(), this.getZ());
-        }
-
-        if (this.lerpSteps > 0) {
-            double stepX = this.getX() + (this.lerpX - this.getX()) / (double) this.lerpSteps;
-            double stepY = this.getY() + (this.lerpY - this.getY()) / (double) this.lerpSteps;
-            double stepZ = this.getZ() + (this.lerpZ - this.getZ()) / (double) this.lerpSteps;
-            float stepYRot = (float) (this.getYRot() + Mth.wrapDegrees(this.lerpYRot - this.getYRot()) / this.lerpSteps);
-            float stepXRot = this.getXRot() + (float) (this.lerpXRot - (double) this.getXRot()) / (float) this.lerpSteps;
-
-            this.setYRot(stepYRot);
-            this.setXRot(stepXRot);
-            --this.lerpSteps;
-            this.setPos(stepX, stepY, stepZ);
-            this.setRot(this.getYRot(), this.getXRot());
         }
     }
 
@@ -266,7 +245,7 @@ public class WoodenBroomEntity extends VehicleEntity {
         if (p_38330_.isSecondaryUseActive()) {
             return InteractionResult.PASS;
         } else {
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 return p_38330_.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
             } else {
                 return InteractionResult.SUCCESS;
@@ -290,15 +269,6 @@ public class WoodenBroomEntity extends VehicleEntity {
         this.inputUp = up;
         this.inputDown = down;
         this.inputJump = jumping;
-    }
-
-    @Override
-    protected void addPassenger(Entity passenger) {
-        super.addPassenger(passenger);
-        if (this.isLocalClientAuthoritative() && this.lerpSteps > 0) {
-            this.lerpSteps = 0;
-            this.absSnapTo(this.lerpX, this.lerpY, this.lerpZ, (float) this.lerpYRot, (float) this.lerpXRot);
-        }
     }
 
     @Override

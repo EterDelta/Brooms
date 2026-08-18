@@ -2,15 +2,14 @@ package com.github.eterdelta.broomsmod.client.renderer;
 
 import com.github.eterdelta.broomsmod.entity.WoodenBroomEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -29,14 +28,15 @@ public abstract class BroomRenderer<T extends WoodenBroomEntity> extends EntityR
     @Override
     public void extractRenderState(T broomEntity, BroomRenderState state, float partialTick) {
         super.extractRenderState(broomEntity, state, partialTick);
-        state.yRot = Mth.rotLerp(partialTick, broomEntity.yRotO, broomEntity.getYRot());
+        state.yRot = broomEntity.getYRot(partialTick);
         state.hurtTime = broomEntity.getHurtTime() - partialTick;
         state.enchanted = broomEntity.getItem().isEnchanted();
         state.hasPassengers = !broomEntity.getPassengers().isEmpty();
     }
 
     @Override
-    public void render(BroomRenderState state, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+    public void submit(BroomRenderState state, PoseStack poseStack, SubmitNodeCollector nodeCollector,
+                       CameraRenderState cameraRenderState) {
         poseStack.pushPose();
         poseStack.translate(0.0D, 0.5D, 0.0D);
         poseStack.mulPose(Axis.YP.rotationDegrees(-state.yRot));
@@ -50,21 +50,31 @@ public abstract class BroomRenderer<T extends WoodenBroomEntity> extends EntityR
         EntityModel<BroomRenderState> broomModel = this.getBroomModel();
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-        broomModel.setupAnim(state);
-        VertexConsumer vertexConsumer = this.getBuffer(state, broomModel, this.getTextureLocation(state), bufferSource);
-        broomModel.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY);
+        nodeCollector.submitModel(
+                broomModel,
+                state,
+                poseStack,
+                broomModel.renderType(this.getTextureLocation(state)),
+                state.lightCoords,
+                OverlayTexture.NO_OVERLAY,
+                state.outlineColor,
+                null
+        );
+        if (state.enchanted) {
+            nodeCollector.submitModel(
+                    broomModel,
+                    state,
+                    poseStack,
+                    RenderType.entityGlint(),
+                    state.lightCoords,
+                    OverlayTexture.NO_OVERLAY,
+                    0,
+                    null
+            );
+        }
 
         poseStack.popPose();
-        super.render(state, poseStack, bufferSource, packedLight);
-    }
-
-    public VertexConsumer getBuffer(BroomRenderState state, EntityModel<BroomRenderState> broomModel,
-                                    ResourceLocation broomTexture, MultiBufferSource bufferSource) {
-        if (state.enchanted) {
-            return VertexMultiConsumer.create(bufferSource.getBuffer(RenderType.entityGlint()),
-                    bufferSource.getBuffer(broomModel.renderType(broomTexture)));
-        }
-        return bufferSource.getBuffer(broomModel.renderType(broomTexture));
+        super.submit(state, poseStack, nodeCollector, cameraRenderState);
     }
 
     public abstract EntityModel<BroomRenderState> getBroomModel();
